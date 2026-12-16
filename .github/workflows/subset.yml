@@ -1,0 +1,85 @@
+name: Font Subset
+
+# 自动维护 index.html 内嵌的 Nebulove（XNN）字体子集
+# 触发：页面或子集脚本变化时
+# 只有"字形集合"真的变化才会提交，避免因 fonttools 版本/时间戳不同造成的无意义提交。
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "scripts/subset_font.py"
+      - ".github/workflows/subset.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: font-subset-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  subset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install fonttools + brotli
+        run: |
+          python -m pip install --upgrade pip
+          pip install fonttools brotli
+
+      - name: Regenerate font subset
+        run: python scripts/subset_font.py
+
+      - name: Compare glyph sets
+        id: diff
+        env:
+          PAGE: index.html
+        run: |
+          python - <<'PY'
+          import base64, io, os, re, subprocess
+          from fontTools.ttLib import TTFont
+
+          PAGE = os.environ["PAGE"]
+
+          def glyph_sets(text):
+              sets = []
+              for m in re.finditer(r"base64,([A-Za-z0-9+/=]{200,})", text):
+                  try:
+                      font = TTFont(io.BytesIO(base64.b64decode(m.group(1))))
+                  except Exception:
+                      continue  # 图片等非字体的 base64
+                  sets.append(frozenset(font.getBestCmap()))
+              return sets
+
+          old = subprocess.run(["git", "show", "HEAD:" + PAGE], capture_output=True,
+                               text=True, encoding="utf-8", check=True).stdout
+          with open(PAGE, encoding="utf-8") as f:
+              new = f.read()
+          changed = glyph_sets(old) != glyph_sets(new)
+          print("字形集合已变化" if changed else "字形集合未变化（仅字节级差异，不提交）")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("changed=%s\n" % str(changed).lower())
+          PY
+
+      - name: Commit and push
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "perf: 更新 Nebulove 字体子集"
+          git pull --rebase origin "${{ github.ref_name }}" || true
+          git push
+
+      - name: Discard byte-only differences
+        if: steps.diff.outputs.changed != 'true'
+        run: git checkout -- .
