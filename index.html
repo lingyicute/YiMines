@@ -699,7 +699,7 @@
   };
 
   function newGame() {
-    clearInterval(timerId); timerId = null;
+    clearTimeout(timerId); timerId = null;
     // 重开时取消旧棋盘的长按，并吞掉该手势随后的 click，避免在新棋盘上翻格
     suppressClick = suppressClick || pressActive;
     pressActive = false;
@@ -770,7 +770,13 @@
 
   function startTimer() {
     startTime = performance.now();
-    timerId = setInterval(() => { elapsed = (performance.now() - startTime) / 1000; $('timer').textContent = fmt(elapsed); }, 200);
+    function tick() {
+      const ms = performance.now() - startTime;
+      $('timer').textContent = fmt(ms / 1000);
+      // Align to the next whole second even after a throttled background tab resumes.
+      timerId = setTimeout(tick, Math.ceil(1000 - ms % 1000));
+    }
+    timerId = setTimeout(tick, 1000);
   }
 
   function reveal(i) {
@@ -817,7 +823,7 @@
   }
 
   function lose(i) {
-    over = true; hit = i; clearInterval(timerId); timerId = null;
+    over = true; hit = i; clearTimeout(timerId); timerId = null;
     cells[cursor].classList.remove('cursor');
     elapsed = started ? (performance.now() - startTime) / 1000 : 0;
     $('timer').textContent = fmt(elapsed);
@@ -846,7 +852,7 @@
   }
 
   function win() {
-    over = won = true; clearInterval(timerId); timerId = null;
+    over = won = true; clearTimeout(timerId); timerId = null;
     cells[cursor].classList.remove('cursor');
     elapsed = (performance.now() - startTime) / 1000;
     for (let k = 0; k < N; k++) if (mine[k] && !flagged[k]) { flagged[k] = 1; flagCount++; paint(k, 100); }
