@@ -606,6 +606,10 @@
     return { best, played, won: Math.min(wins, played) };
   }
   let data = loadData();
+  // Other tabs can finish a round or clear the records while this board is open.
+  window.addEventListener('storage', e => {
+    if (e.key === 'yimines-data' || e.key === null) data = loadData();
+  });
 
   /* ---------- State ---------- */
   let R, C, M, N;
@@ -857,6 +861,7 @@
     const prev = data.best[diff.k];
     const record = prev == null || now < prev;
     if (record) data.best[diff.k] = now;
+    const best = data.best[diff.k];
     store.set('yimines-data', data);
     if (navigator.vibrate) navigator.vibrate([30, 30, 30, 30, 90]);
     endModalId = setTimeout(() => {
@@ -864,7 +869,7 @@
       if (!over || !won) return;
       showModal({
         icon: ICON.trophy, title: record ? '新纪录!' : '清除成功！', center: true,
-        body: `${diff.name}（${sizeOf(diff)}）用时 <b>${elapsed.toFixed(1)} 秒</b><br>${record ? '你刷新了该难度的最佳成绩 🎉' : '最佳成绩：<b>' + fmtBest(data.best[diff.k]) + '</b>'}`,
+        body: `${diff.name}（${sizeOf(diff)}）用时 <b>${elapsed.toFixed(1)} 秒</b><br>${record ? '你刷新了该难度的最佳成绩 🎉' : '最佳成绩：<b>' + fmtBest(best) + '</b>'}`,
         buttons: [{ text: '关闭' }, { text: '再来一局', fill: true, onClick: newGame }]
       });
     }, 900);
