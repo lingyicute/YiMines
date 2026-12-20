@@ -526,6 +526,7 @@
     pop.classList.toggle('open', open);
     button.setAttribute('aria-expanded', String(open));
     if (!open && pop.contains(document.activeElement)) button.focus();
+    pop.inert = !open;
   }
   function closePops(except) { for (const k in pops) if (k !== except) setPopOpen(k, false); }
   for (const k in pops) {
@@ -558,6 +559,7 @@
       el.onclick = () => { closeModal(); b.onClick && b.onClick(); };
       act.appendChild(el);
     });
+    $('overlay').inert = false;
     $('overlay').classList.add('open');
     modalBackground.forEach(el => { el.inert = true; });
     const first = act.querySelector('.btn.fill') || act.querySelector('.btn');
@@ -566,6 +568,7 @@
   function closeModal() {
     if (!isModalOpen()) return;
     $('overlay').classList.remove('open');
+    $('overlay').inert = true;
     modalBackground.forEach(el => { el.inert = false; });
     if (lastFocus && lastFocus !== document.body && lastFocus.isConnected) lastFocus.focus();
     lastFocus = null;
