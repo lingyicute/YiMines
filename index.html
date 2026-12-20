@@ -762,10 +762,9 @@
       [pool[k], pool[j]] = [pool[j], pool[k]];
       mine[pool[k]] = 1;
     }
-    for (let i = 0; i < N; i++) {
-      if (mine[i]) continue;
-      let n = 0; for (const j of neighbors(i)) n += mine[j];
-      adj[i] = n;
+    // The shuffled prefix contains exactly the M mines.
+    for (let k = 0; k < M; k++) {
+      for (const j of neighbors(pool[k])) if (!mine[j]) adj[j]++;
     }
   }
 
