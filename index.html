@@ -690,7 +690,11 @@
   }
   $('chips').onclick = e => {
     const b = e.target.closest('.chip'); if (!b) return;
-    diff = DIFFS.find(d => d.k === b.dataset.k); store.set('yimines-diff', diff.k);
+    if (b.dataset.k !== diff.k) {
+      diff = DIFFS.find(d => d.k === b.dataset.k);
+      store.set('yimines-diff', diff.k);
+      buildChips();
+    }
     newGame();
   };
 
@@ -700,7 +704,7 @@
     suppressClick = suppressClick || pressActive;
     pressActive = false;
     cancelPress();
-    kb = hadKey && kb;
+    kb = hadKey && document.activeElement === boardEl;
     boardEl.removeAttribute('aria-activedescendant');
     if (endModalId !== null) { clearTimeout(endModalId); endModalId = null; }
     R = diff.r; C = diff.c; M = diff.m; N = R * C;
@@ -711,7 +715,6 @@
     $('subTitle').textContent = `${diff.name} · ${sizeOf(diff)}`;
     $('timer').textContent = '00:00';
     updateMines();
-    buildChips();
     boardEl.innerHTML = '';
     boardEl.classList.remove('shake');
     cells = [];
@@ -1004,6 +1007,7 @@
     layout();
   });
   applyTheme();
+  buildChips();
   newGame();
 })();
 </script>
