@@ -727,10 +727,7 @@
     }
     boardEl.appendChild(frag);
     layout();
-    if (cursor >= 0) {
-      paint(cursor);
-      if (kb && document.activeElement === boardEl) boardEl.setAttribute('aria-activedescendant', cells[cursor].id);
-    }
+    if (kb) setCursor(cursor, true);
   }
 
   function updateMines() { $('minesLeft').textContent = M - flagCount; }
@@ -822,6 +819,7 @@
 
   function lose(i) {
     over = true; hit = i; clearInterval(timerId); timerId = null;
+    cells[cursor].classList.remove('cursor');
     elapsed = started ? (performance.now() - startTime) / 1000 : 0;
     $('timer').textContent = fmt(elapsed);
     data.played++; store.set('yimines-data', data);
@@ -850,6 +848,7 @@
 
   function win() {
     over = won = true; clearInterval(timerId); timerId = null;
+    cells[cursor].classList.remove('cursor');
     elapsed = (performance.now() - startTime) / 1000;
     for (let k = 0; k < N; k++) if (mine[k] && !flagged[k]) { flagged[k] = 1; flagCount++; paint(k, 100); }
     updateMines(); $('timer').textContent = fmt(elapsed);
@@ -921,9 +920,9 @@
 
   function setCursor(i, show) {
     const old = cursor; kb = show; cursor = i;
-    if (old >= 0 && cells[old]) paint(old);
+    if (old !== i && cells[old]) cells[old].classList.remove('cursor');
     if (i >= 0 && cells[i]) {
-      paint(i);
+      cells[i].classList.toggle('cursor', show && !over);
       if (show) {
         if (document.activeElement !== boardEl) boardEl.focus({ preventScroll: true });
         boardEl.setAttribute('aria-activedescendant', cells[i].id);
