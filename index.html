@@ -541,6 +541,8 @@
   let lastFocus = null;
   const modalBackground = [document.querySelector('header'), $('main')];
   function showModal({ icon, bad, title, body, center, buttons }) {
+    // A dialog opened during the end animation takes priority over the round summary.
+    if (endModalId !== null) { clearTimeout(endModalId); endModalId = null; }
     closePops();
     if (!isModalOpen()) lastFocus = document.activeElement;
     $('modal').innerHTML =
